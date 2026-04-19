@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wavelength | Spectrum Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #5b6cf9;
+    --primary-light: #e0e2ff;
+    --bg: #f2f4f8;
+    --card-bg: #ffffff;
+    --text-main: #1a1a2e;
+    --text-muted: #6b7280;
+    --accent-gold: #ffc107;
+    --accent-green: #10b981;
+    --accent-red: #ef4444;
+    --radius: 24px;
+    --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text-main);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    background-image: 
+        radial-gradient(at 0% 0%, rgba(91, 108, 249, 0.05) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(91, 108, 249, 0.05) 0px, transparent 50%);
+  }
+
+  #app {
+    width: 100%;
+    max-width: 500px;
+    padding: 2rem 1rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 2.5rem 1.8rem;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  
+  @keyframes slideUp { 
+    from { opacity: 0; transform: translateY(20px); } 
+    to { opacity: 1; transform: translateY(0); } 
+  }
+
+  /* Typography */
+  .logo { font-family: 'Syne', sans-serif; font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 4px; }
+  .logo span { color: var(--primary); position: relative; }
+  .sub { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; font-weight: 400; }
+
+  .section-label {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 2px; color: var(--text-muted); margin: 1.5rem 0 10px;
+  }
+
+  /* Buttons */
+  .mode-btn {
+    display: flex; align-items: center; gap: 16px;
+    width: 100%; padding: 16px;
+    background: #ffffff; border: 1.5px solid #f0f1f5;
+    border-radius: 18px; cursor: pointer; margin-bottom: 10px;
+    transition: all 0.2s ease;
+  }
+  .mode-btn:hover { 
+    border-color: var(--primary); 
+    background: #fdfdff; 
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(91, 108, 249, 0.1);
+  }
+
+  .mode-btn .ico { font-size: 1.8rem; background: #f8f9fc; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+  .mode-btn .ttl { font-size: 1rem; font-weight: 700; color: var(--text-main); }
+  .mode-btn .dsc { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+  .badge-easy, .badge-med, .badge-hard { font-size: 0.65rem; font-weight: 800; padding: 4px 10px; border-radius: 8px; margin-left: auto; text-transform: uppercase; }
+  .badge-easy { background: #ecfdf5; color: #059669; }
+  .badge-med { background: #fffbeb; color: #d97706; }
+  .badge-hard { background: #fef2f2; color: #dc2626; }
+
+  hr.div { border: none; border-top: 1px solid #f0f1f5; margin: 1.5rem 0; }
+
+  /* Game Elements */
+  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .back-btn {
+    background: #f3f4f6; border: none; border-radius: 10px;
+    padding: 8px 14px; font-size: 0.85rem; font-weight: 600;
+    color: var(--text-main); cursor: pointer; transition: 0.2s;
+  }
+  .back-btn:hover { background: #e5e7eb; }
+
+  .top-pills { display: flex; gap: 8px; }
+  .pill {
+    background: #ffffff; border: 1px solid #f0f1f5;
+    border-radius: 12px; padding: 6px 12px;
+    font-size: 0.8rem; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  }
+  .pill b { color: var(--primary); }
+
+  .pips { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.5rem; }
+  .pip { width: 12px; height: 12px; border-radius: 4px; background: #e5e7eb; transition: 0.3s; }
+  .pip.cur { background: var(--primary); transform: scale(1.2); box-shadow: 0 0 10px rgba(91,108,249,0.4); }
+  .pip.good { background: var(--accent-green); }
+  .pip.ok { background: var(--accent-gold); }
+  .pip.miss { background: var(--accent-red); }
+
+  /* Slider / Track */
+  .track-wrap { margin: 2rem 0; position: relative; padding: 10px 0; }
+  .track {
+    height: 12px; border-radius: 10px;
+    background: #f3f4f6;
+    position: relative; border: 1px solid #e5e7eb;
+  }
+  .target-zone {
+    position: absolute; top: -6px; height: 24px;
+    background: rgba(255, 193, 7, 0.2); border: 2px solid var(--accent-gold);
+    border-radius: 6px; z-index: 1;
+  }
+  .dial {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 38px; height: 38px;
+    background: var(--primary); border: 4px solid #fff;
+    box-shadow: 0 4px 12px rgba(91, 108, 249, 0.4);
+    border-radius: 50%; cursor: grab; z-index: 10;
+  }
+  .dial-num {
+    position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%);
+    font-size: 0.8rem; font-weight: 800; color: var(--primary);
+  }
+
+  .clue-box {
+    background: linear-gradient(145deg, #f8f9fc, #ffffff);
+    border: 1px solid #f0f1f5; border-radius: 20px;
+    padding: 2rem 1rem; text-align: center; margin-bottom: 1.5rem;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+  }
+  .clue-txt { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--text-main); }
+  .clue-cat { color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1.5px; margin-top: 8px; }
+
+  .btn {
+    width: 100%; padding: 18px; border: none; border-radius: 16px;
+    font-weight: 700; font-size: 1rem; cursor: pointer; transition: 0.2s;
+    font-family: 'Outfit', sans-serif;
+  }
+  .btn-main { background: var(--primary); color: #fff; box-shadow: 0 4px 14px rgba(91, 108, 249, 0.3); }
+  .btn-main:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(91, 108, 249, 0.4); }
+  .btn-outline { background: transparent; color: var(--text-muted); margin-top: 10px; }
+
+  /* Results Grid */
+  .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 1.5rem 0; }
+  .res-cell { background: #f8f9fc; padding: 1.5rem; border-radius: 18px; text-align: center; border: 1px solid #f0f1f5; }
+  .res-val { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; display: block; }
+  .res-lbl { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* Inputs */
+  .inp {
+    width: 100%; padding: 14px 18px; background: #f8f9fc;
+    border: 1.5px solid #f0f1f5; border-radius: 14px;
+    font-family: 'Outfit', sans-serif; font-size: 1rem; margin-bottom: 1rem;
+    transition: 0.2s;
+  }
+  .inp:focus { outline: none; border-color: var(--primary); background: #fff; }
+
+  #toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: var(--text-main); color: #fff; padding: 12px 24px;
+    border-radius: 50px; font-weight: 600; font-size: 0.9rem; z-index: 1000;
+  }
+
+  .zones { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+  .zone {
+    flex: 1; padding: 8px; border-radius: 10px; text-align: center;
+    font-size: 0.7rem; font-weight: 800; opacity: 0.2; border: 2px solid transparent;
+  }
+  .zone.lit { opacity: 1; transform: scale(1.05); }
+  .z-miss.lit { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+  .z-close.lit { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+  .z-bulls.lit { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+</style>
+</head>
+<body>
+<div id="toast" style="display:none"></div>
+<div id="app">
+<div class="card">
+
+<div class="screen active" id="scr-menu">
+  <div class="logo">Wave<span>length</span></div>
+  <p class="sub">The ultimate spectrum guessing game</p>
+
+  <div class="section-label">Classic Modes</div>
+  <button class="mode-btn" onclick="launch('classic','easy')">
+    <span class="ico">🌱</span>
+    <div><div class="ttl">Beginner</div><div class="dsc">Obvious, fun spectrums</div></div>
+    <span class="badge-easy">Easy</span>
+  </button>
+  <button class="mode-btn" onclick="launch('classic','medium')">
+    <span class="ico">⚖️</span>
+    <div><div class="ttl">Pro</div><div class="dsc">A balanced challenge</div></div>
+    <span class="badge-med">Medium</span>
+  </button>
+  <button class="mode-btn" onclick="launch('classic','hard')">
+    <span class="ico">🌪️</span>
+    <div><div class="ttl">Expert</div><div class="dsc">Highly subjective clues</div></div>
+    <span class="badge-hard">Hard</span>
+  </button>
+
+  <hr class="div">
+  <div class="section-label">Challenge Modes</div>
+
+  <button class="mode-btn" onclick="launch('blitz','medium')">
+    <span class="ico">⚡</span>
+    <div><div class="ttl">Blitz Run</div><div class="dsc">10 rounds · 8s speed rounds</div></div>
+  </button>
+  <button class="mode-btn" onclick="launch('endless','easy')">
+    <span class="ico">♾️</span>
+    <div><div class="ttl">Survival</div><div class="dsc">Play until you miss 3 times</div></div>
+  </button>
+
+  <hr class="div">
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+      <button class="mode-btn" onclick="showScreen('scr-creator')" style="flex-direction: column; align-items: flex-start; text-align: left;">
+        <span class="ico" style="margin-bottom: 8px;">🎨</span>
+        <div class="ttl">Create</div>
+      </button>
+      <button class="mode-btn" onclick="showScreen('scr-lb')" style="flex-direction: column; align-items: flex-start; text-align: left;">
+        <span class="ico" style="margin-bottom: 8px;">🏆</span>
+        <div class="ttl">Scores</div>
+      </button>
+  </div>
+</div>
+
+<div class="screen" id="scr-game">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goMenu()">Exit</button>
+    <div class="top-pills">
+      <div class="pill">Round <b id="r-num">1</b></div>
+      <div class="pill">Score <b id="r-score">0</b></div>
+    </div>
+  </div>
+
+  <div class="pips" id="pips"></div>
+
+  <div class="timer-row" id="timer-row" style="display:none; margin-bottom: 1rem;">
+    <div style="height: 6px; background: #eee; border-radius: 10px; flex: 1; overflow: hidden;">
+        <div id="t-bar" style="height:100%; width: 100%; background: var(--primary); transition: 0.3s;"></div>
+    </div>
+    <span id="t-num" style="font-weight: 800; font-size: 0.9rem; margin-left: 10px;">8</span>
+  </div>
+
+  <div style="background: #fdfdff; border: 1px solid #f0f1f5; border-radius: 16px; padding: 12px; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px;">
+    <div style="width: 32px; height: 32px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.7rem; font-weight: 800;">AI</div>
+    <div id="ai-msg" style="font-size: 0.85rem; font-weight: 500;">...</div>
+  </div>
+
+  <div class="clue-box">
+    <div id="clue-cat" class="clue-cat">Category</div>
+    <div id="clue-txt" class="clue-txt">---</div>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+    <span class="scale-tag" id="lbl-l" style="font-weight: 700; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">LEFT</span>
+    <span class="scale-tag" id="lbl-r" style="font-weight: 700; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">RIGHT</span>
+  </div>
+
+  <div class="track-wrap">
+    <div class="track" id="track">
+      <div class="target-zone" id="t-zone"></div>
+      <div class="dial" id="dial" style="left:50%">
+        <div class="dial-num" id="dial-num">50</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="zones">
+    <div class="zone z-miss" id="z-miss">MISS</div>
+    <div class="zone z-close" id="z-close">CLOSE</div>
+    <div class="zone z-bulls" id="z-bulls">🎯 BULLSEYE</div>
+  </div>
+
+  <button class="btn btn-main" id="act-btn" onclick="handleAct()">Lock In Answer</button>
+  <button class="btn btn-outline" id="skip-btn" onclick="doSkip()">Skip</button>
+</div>
+
+<div class="screen" id="scr-results">
+  <div class="logo">Perfect!</div>
+  <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Run Summary</p>
+  <div class="res-grid">
+    <div class="res-cell"><span class="res-val" id="rs-score" style="color:var(--primary)">0</span><span class="res-lbl">Total Pts</span></div>
+    <div class="res-cell"><span class="res-val" id="rs-acc">0%</span><span class="res-lbl">Accuracy</span></div>
+    <div class="res-cell"><span class="res-val" id="rs-streak" style="color:var(--accent-gold)">0</span><span class="res-lbl">Best Streak</span></div>
+    <div class="res-cell"><span class="res-val" id="rs-bulls" style="color:var(--accent-green)">0</span><span class="res-lbl">Bullseyes</span></div>
+  </div>
+  <div id="badges" style="margin-bottom: 1.5rem;"></div>
+  <button class="btn btn-main" onclick="playAgain()">Try Again</button>
+  <button class="btn btn-outline" onclick="showScreen('scr-menu')">Home</button>
+</div>
+
+<div class="screen" id="scr-creator">
+  <button class="back-btn" style="margin-bottom:1rem" onclick="showScreen('scr-menu')">← Back</button>
+  <h2 style="font-family: 'Syne'; margin-bottom: 1rem;">Workshop</h2>
+  <div class="field-lbl">Labels</div>
+  <div style="display: flex; gap: 10px;">
+    <input id="c-l" class="inp" placeholder="Left">
+    <input id="c-r" class="inp" placeholder="Right">
+  </div>
+  <div class="field-lbl">The Clue</div>
+  <input id="c-c" class="inp" placeholder="e.g. A hot cup of coffee">
+  <input id="c-cat" class="inp" placeholder="Category (e.g. Food)">
+  <div class="field-lbl">Answer Position</div>
+  <input id="c-t" type="range" min="0" max="100" value="50" style="width:100%; margin: 1rem 0;">
+  <p style="text-align: center; font-weight: 800; color: var(--primary);"><span id="c-tv">50</span> / 100</p>
+  <button class="btn btn-main" style="margin-top: 1.5rem;" onclick="launchCustom()">Launch Custom Round</button>
+</div>
+
+<div class="screen" id="scr-lb">
+  <button class="back-btn" style="margin-bottom:1rem" onclick="showScreen('scr-menu')">← Back</button>
+  <h2 style="font-family: 'Syne'; margin-bottom: 1rem;">Hall of Fame</h2>
+  <div id="lb-list"></div>
+  <button class="btn btn-outline" style="margin-top:1rem" onclick="clearLB()">Reset Data</button>
+</div>
+
+</div>
+</div>
+
+<script>
+// ... (Your original JS logic is 100% compatible with this new UI structure)
+const MSGS = {
+  start: ["Where does it fall?", "Analyze the spectrum...", "Make your move.", "Choose wisely..."],
+  win4:  ["Incredible! 🎯", "Perfectly placed!", "You're a master!", "Spot on!"],
+  win2:  ["Solid guess!", "Very close!", "Nice work.", "Good intuition!"],
+  fail:  ["A bit off!", "Further than expected.", "Missed it!", "Try again next time."],
+  timeout: ["Time's up!", "Too slow!"]
+};
+
+const LIB = [
+  { cat:"Temperature", scale:["Freezing","Scorching"], 
+    easy:[["Iced Tea", 15], ["A Volcano", 98], ["Hot Chocolate", 80], ["Antarctica", 2]], 
+    hard:[["A Handshake", 50], ["Mild Salsa", 40], ["Room Temp Water", 45], ["Early Spring", 32]] },
+  { cat:"Technology",  scale:["Old-Fashioned","Futuristic"], 
+    easy:[["Stone Axe", 2], ["Robot Assistant", 90], ["Horse Cart", 12], ["Self-Driving Car", 85]], 
+    hard:[["A Typewriter", 22], ["A Smartwatch", 75], ["A Fax Machine", 30], ["Bluetooth Headphones", 70]] },
+  { cat:"Energy",      scale:["Sleepy","Hyper"], 
+    easy:[["Deep Sleep", 0], ["Energy Drink", 95], ["A Sloth", 10], ["A Puppy at Play", 88]], 
+    hard:[["Monday Morning", 20], ["Decaf Coffee", 35], ["After Lunch Slump", 25], ["Light Stretching", 55]] },
+  { cat:"Difficulty",  scale:["Super Easy","Impossible"], 
+    easy:[["Breathing", 0], ["Solving P=NP", 100], ["Tying Shoes", 15], ["Time Travel", 98]], 
+    hard:[["A Sudoku", 45], ["Parallel Parking", 65], ["Speed Reading", 60], ["A Rubik's Cube", 70]] },
+  { cat:"Size",        scale:["Tiny","Gigantic"], 
+    easy:[["A Dust Particle", 1], ["The Sun", 100], ["A Grain of Rice", 6], ["A Blue Whale", 90]], 
+    hard:[["A Penny", 18], ["A Football Stadium", 80], ["A Housefly", 8], ["An Aircraft Carrier", 85]] },
+  { cat:"Speed",       scale:["Very Slow","Instant"], 
+    easy:[["A Glacier", 2], ["Light Speed", 100], ["A Tortoise", 10], ["A Bullet Train", 82]], 
+    hard:[["Snail Mail", 25], ["A Sprinting Cheetah", 75], ["Rush Hour Traffic", 15], ["A Text Message", 92]] },
+  { cat:"Mood",        scale:["Very Sad","Very Happy"], 
+    easy:[["A Funeral", 5], ["Winning the Lottery", 100], ["Rainy Monday", 30], ["Your Birthday Party", 92]], 
+    hard:[["A Mediocre Meal", 48], ["Getting a Compliment", 78], ["Mild Traffic", 35], ["Finding $5", 70]] },
+  { cat:"Loudness",    scale:["Total Silence","Extremely Loud"], 
+    easy:[["An Empty Library", 8], ["A Jet Engine", 100], ["A Soft Whisper", 15], ["A Rock Concert", 95]], 
+    hard:[["A Busy Café", 55], ["Rustling Leaves", 25], ["Normal Traffic", 65], ["A Ringing Phone", 70]] },
+  { cat:"Danger",      scale:["Totally Safe","Very Dangerous"], 
+    easy:[["A Rubber Duck", 0], ["A Wild Bear", 95], ["Baby Powder", 5], ["A Lit Bonfire", 78]], 
+    hard:[["A Housecat Scratch", 25], ["Spicy Food", 15], ["A Rusty Nail", 65], ["Expired Milk", 50]] },
+  { cat:"Fame",        scale:["Unknown","World Famous"], 
+    easy:[["An Unread Blog", 2], ["The Mona Lisa", 100], ["A School Play", 15], ["The Olympics", 98]], 
+    hard:[["A Local Band", 30], ["A Viral Meme", 60], ["A City Mayor", 45], ["A Wikipedia Article", 75]] }
+];
+
+let G = { mode:'classic', diff:'easy', score:0, round:0, totalR:5, target:50, guess:50, revealed:false, streak:0, bestStreak:0, bulls:0, misses:0, pts:[], timer:null, tLeft:8, custom:null };
+let LB = JSON.parse(localStorage.getItem('wl2_lb')||'[]');
+
+function launch(mode, diff) {
+  G.mode=mode; G.diff=diff; G.score=0; G.round=0; G.streak=0;
+  G.bestStreak=0; G.bulls=0; G.misses=0; G.pts=[]; G.custom=null;
+  G.totalR = mode==='blitz'?10 : mode==='endless'?999 : 5;
+  document.getElementById('timer-row').style.display = mode==='blitz'?'flex':'none';
+  document.getElementById('skip-btn').style.display = mode==='endless'?'none':'';
+  showScreen('scr-game');
+  nextRound();
+}
+
+function nextRound() {
+  G.round++; G.revealed=false;
+  clearInterval(G.timer);
+
+  if (G.custom && G.round===1) {
+    const cr=G.custom;
+    document.getElementById('lbl-l').textContent=cr.l;
+    document.getElementById('lbl-r').textContent=cr.r;
+    document.getElementById('clue-txt').textContent=cr.clue;
+    document.getElementById('clue-cat').textContent=cr.cat;
+    G.target=cr.t;
+  } else {
+    const cat=LIB[Math.floor(Math.random()*LIB.length)];
+    const useHard = G.diff==='hard' || (G.diff==='medium' && Math.random()<0.5);
+    const pool=cat[useHard?'hard':'easy'];
+    const item = pool[Math.floor(Math.random()*pool.length)];
+    document.getElementById('lbl-l').textContent=cat.scale[0];
+    document.getElementById('lbl-r').textContent=cat.scale[1];
+    document.getElementById('clue-txt').textContent=item[0];
+    document.getElementById('clue-cat').textContent=cat.cat;
+    G.target=item[1];
+  }
+
+  document.getElementById('ai-msg').textContent=rnd(MSGS.start);
+  document.getElementById('t-zone').style.opacity='0';
+  document.getElementById('act-btn').textContent='Lock In My Answer';
+  document.getElementById('skip-btn').disabled=false;
+  document.getElementById('r-num').textContent=G.round;
+  document.getElementById('r-score').textContent=G.score;
+  buildPips();
+  setDial(50);
+  clearZones();
+  if (G.mode==='blitz') runTimer();
+}
+
+function runTimer() {
+  G.tLeft=8; updTimer();
+  G.timer=setInterval(()=>{ G.tLeft-=0.25; updTimer(); if(G.tLeft<=0){clearInterval(G.timer);timeUp();} },250);
+}
+function updTimer(){
+  const p=Math.max(0,G.tLeft/8*100);
+  const bar=document.getElementById('t-bar');
+  bar.style.width=p+'%';
+  document.getElementById('t-num').textContent=Math.ceil(G.tLeft);
+}
+function timeUp(){ document.getElementById('ai-msg').textContent=rnd(MSGS.timeout); doReveal(0); }
+
+function handleAct(){
+  if(!G.revealed){ clearInterval(G.timer); const d=Math.abs(G.guess-G.target); doReveal(d<4?4:d<10?2:0); }
+  else nextOrEnd();
+}
+function doSkip(){
+  clearInterval(G.timer); G.pts.push(0); G.streak=0; G.misses++;
+  updPip(G.round-1,'miss'); nextOrEnd();
+}
+function doReveal(pts){
+  G.revealed=true; G.score+=pts; G.pts.push(pts);
+  const tz=document.getElementById('t-zone');
+  tz.style.left=(G.target-5)+'%'; tz.style.width='10%'; tz.style.opacity='1';
+  if(pts===4){
+    G.streak++; G.bulls++;
+    if(G.streak>G.bestStreak)G.bestStreak=G.streak;
+    document.getElementById('ai-msg').textContent=rnd(MSGS.win4);
+    document.getElementById('z-bulls').classList.add('lit');
+    updPip(G.round-1,'good');
+    toast('🎯 Bullseye! +4');
+  } else if(pts===2){
+    G.streak++;
+    if(G.streak>G.bestStreak)G.bestStreak=G.streak;
+    document.getElementById('ai-msg').textContent=rnd(MSGS.win2);
+    document.getElementById('z-close').classList.add('lit');
+    updPip(G.round-1,'ok');
+    toast('👍 Close! +2');
+  } else {
+    G.streak=0; G.misses++;
+    document.getElementById('ai-msg').textContent=rnd(MSGS.fail);
+    document.getElementById('z-miss').classList.add('lit');
+    updPip(G.round-1,'miss');
+  }
+  document.getElementById('r-score').textContent=G.score;
+  document.getElementById('act-btn').textContent='Next Clue →';
+  if(G.mode==='endless'&&G.misses>=3){setTimeout(showResults,800);}
+}
+function nextOrEnd(){
+  const maxR=G.mode==='blitz'?10:G.mode==='classic'?5:9999;
+  if(G.round>=maxR||(G.mode==='endless'&&G.misses>=3)) showResults();
+  else nextRound();
+}
+
+function showResults(){
+  clearInterval(G.timer);
+  const total=G.pts.length, hits=G.pts.filter(p=>p>0).length;
+  const acc=total?Math.round(hits/total*100):0;
+  document.getElementById('rs-score').textContent=G.score;
+  document.getElementById('rs-acc').textContent=acc+'%';
+  document.getElementById('rs-streak').textContent=G.bestStreak;
+  document.getElementById('rs-bulls').textContent=G.bulls;
+  const ba=document.getElementById('badges'); ba.innerHTML='';
+  if(G.bulls>=3) ba.innerHTML+='<span class="badge-easy">Sharpshooter</span> ';
+  if(G.bestStreak>=4) ba.innerHTML+='<span class="badge-med">On Fire</span> ';
+  saveLB(); showScreen('scr-results');
+}
+
+function saveLB(){
+  LB.push({mode:G.mode,diff:G.diff,score:G.score,bulls:G.bulls,streak:G.bestStreak});
+  LB.sort((a,b)=>b.score-a.score); LB=LB.slice(0,10);
+  localStorage.setItem('wl2_lb',JSON.stringify(LB));
+}
+function renderLB(){
+  const el=document.getElementById('lb-list');
+  if(!LB.length){el.innerHTML='<p style="text-align:center;color:#888;padding:2rem;">No scores yet</p>';return;}
+  el.innerHTML=LB.map((r,i)=>`
+    <div style="display:flex; justify-content:space-between; padding:12px; background:#f8f9fc; border-radius:12px; margin-bottom:8px; font-weight:600;">
+      <span>#${i+1} ${r.mode}</span>
+      <span style="color:var(--primary)">${r.score} pts</span>
+    </div>`).join('');
+}
+function clearLB(){ LB=[]; localStorage.removeItem('wl2_lb'); renderLB(); }
+function playAgain(){ launch(G.mode,G.diff); }
+
+function launchCustom(){
+  const l=document.getElementById('c-l').value.trim();
+  const r=document.getElementById('c-r').value.trim();
+  const c=document.getElementById('c-c').value.trim();
+  if(!l||!r||!c){toast('Fill all fields!');return;}
+  G.custom={l,r,clue:c,cat:document.getElementById('c-cat').value.trim()||'Custom',t:parseFloat(document.getElementById('c-t').value)};
+  launch('classic','easy');
+}
+
+function goMenu(){ clearInterval(G.timer); showScreen('scr-menu'); }
+
+function buildPips(){
+  const n=Math.min(G.totalR,10), cont=document.getElementById('pips');
+  cont.innerHTML='';
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');
+    if(G.pts[i]===4) p.className='pip good';
+    else if(G.pts[i]===2) p.className='pip ok';
+    else if(G.pts[i]===0&&i<G.round-1) p.className='pip miss';
+    else if(i===G.round-1) p.className='pip cur';
+    else p.className='pip';
+    cont.appendChild(p);
+  }
+}
+function updPip(i,type){
+  const pips=document.querySelectorAll('.pip');
+  if(pips[i]) pips[i].className='pip '+(type==='good'?'good':type==='ok'?'ok':'miss');
+}
+function clearZones(){ ['z-miss','z-close','z-bulls'].forEach(id=>document.getElementById(id).classList.remove('lit')); }
+function setDial(pct){
+  pct=Math.max(0,Math.min(100,pct)); G.guess=pct;
+  document.getElementById('dial').style.left=pct+'%';
+  document.getElementById('dial-num').textContent=Math.round(pct);
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='scr-lb') renderLB();
+}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.style.display='block';
+  setTimeout(()=>{ el.style.display='none'; },2000);
+}
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+const dial=document.getElementById('dial'), track=document.getElementById('track');
+let drag=false;
+function mx(e){ return e.touches?e.touches[0].clientX:e.clientX; }
+dial.addEventListener('mousedown',()=>drag=true);
+dial.addEventListener('touchstart',e=>{drag=true;e.preventDefault();},{passive:false});
+window.addEventListener('mouseup',()=>drag=false);
+window.addEventListener('touchend',()=>drag=false);
+window.addEventListener('mousemove',e=>{ if(!drag||G.revealed)return; const r=track.getBoundingClientRect(); setDial((mx(e)-r.left)/r.width*100); });
+window.addEventListener('touchmove',e=>{ if(!drag||G.revealed)return; const r=track.getBoundingClientRect(); setDial((mx(e)-r.left)/r.width*100); e.preventDefault(); },{passive:false});
+document.getElementById('c-t').addEventListener('input',function(){ document.getElementById('c-tv').textContent=this.value; });
+</script>
+</body>
+</html>
